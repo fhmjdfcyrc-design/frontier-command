@@ -1,0 +1,516 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Frontier Command</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Frontier"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b1220"></head><body>
+<meta charset="utf-8">
+<title>Frontier Command</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1220">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: full-screen battlefield canvas; HUD floats over it as frosted-glass panels; menus are centered sheets over a night-glacier backdrop. */
+:root {
+  --night: #0b1220;
+  --panel: rgba(13, 21, 35, 0.9);
+  --panel-solid: #121c2d;
+  --line: #2b3d57;
+  --ink: #dde8f4;
+  --muted: #8ea3bd;
+  --amber: #f2a541;
+  --amber-ink: #241503;
+  --ice: #7fe0ff;
+  --flux: #8ef0a7;
+  --danger: #f0574a;
+  --good: #6ee07a;
+  --display: "Chakra Petch", "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  --body: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --btn: 54px;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--night); color: var(--ink); font-family: var(--body); font-size: 15px;
+  overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none;
+}
+button { font: inherit; color: inherit; }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+#app { position: fixed; inset: 0; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+/* ---------- HUD ---------- */
+#hud { position: absolute; inset: 0; pointer-events: none; }
+#hud > * { pointer-events: auto; }
+#topbar {
+  position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px;
+  padding: 8px max(10px, var(--safe-r)) 0 max(10px, var(--safe-l)); pointer-events: none;
+}
+#topbar > * { pointer-events: auto; }
+.hbtn {
+  height: 36px; min-width: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: 0.04em;
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+}
+.hbtn:hover { border-color: #3e5677; }
+.res-strip { margin-left: auto; display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0 4px; height: 36px; align-items: center; }
+.res { display: flex; align-items: center; gap: 6px; padding: 0 9px; font-family: var(--display); font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+.res i { width: 11px; height: 11px; display: inline-block; transform: rotate(45deg); border-radius: 2px; }
+.res .c, i.c { background: var(--ice); box-shadow: 0 0 8px rgba(127,224,255,0.6); }
+.res .f, i.f { background: var(--flux); border-radius: 50%; transform: none; box-shadow: 0 0 8px rgba(142,240,167,0.6); }
+.res .s { width: 12px; height: 9px; transform: none; border: 2px solid var(--amber); border-top: 0; border-radius: 0 0 3px 3px; background: none; }
+.res.capped { color: var(--danger); }
+.res.capped .s { border-color: var(--danger); }
+#clock { color: var(--muted); font-size: 13px; }
+#timer { font-family: var(--display); font-weight: 700; color: var(--amber); background: var(--panel); border: 1px solid var(--amber); border-radius: 8px; height: 36px; display: flex; align-items: center; padding: 0 10px; font-variant-numeric: tabular-nums; }
+
+#objPanel {
+  position: absolute; top: 52px; left: max(10px, var(--safe-l)); max-width: min(330px, 70vw);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 10px 12px; display: none;
+}
+#objPanel.open { display: block; }
+#objPanel h4 { margin: 0 0 6px; font-family: var(--display); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); }
+#objList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; line-height: 1.3; }
+#objList li { padding-left: 20px; position: relative; }
+#objList li::before { content: ""; position: absolute; left: 2px; top: 4px; width: 10px; height: 10px; border: 1.5px solid var(--muted); border-radius: 2px; }
+#objList li.done { color: var(--muted); text-decoration: line-through; }
+#objList li.done::before { background: var(--good); border-color: var(--good); }
+#objList li.failed { color: var(--danger); }
+.tag { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); padding: 0 4px; border-radius: 3px; }
+
+#msg {
+  position: absolute; top: 52px; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 32px));
+  background: linear-gradient(90deg, rgba(242,165,65,0.16), transparent 40%), var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--amber);
+  border-radius: 8px; padding: 9px 14px; cursor: pointer;
+}
+#msg.in { animation: slidein 0.35s ease-out; }
+@keyframes slidein { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+#msg .who { font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); }
+#msg .text { font-size: 15px; line-height: 1.35; margin-top: 2px; }
+
+#toasts { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--bottom-h, 170px) + 14px); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.toast { background: rgba(8,14,24,0.88); border: 1px solid var(--line); padding: 6px 14px; border-radius: 20px; font-weight: 600; font-size: 14px; transition: opacity 0.5s, transform 0.5s; white-space: nowrap; }
+.toast.good { color: var(--good); border-color: rgba(110,224,122,0.4); }
+.toast.bad { color: #ffb0a8; border-color: rgba(240,87,74,0.5); }
+.toast.out { opacity: 0; transform: translateY(-6px); }
+
+#tools { position: absolute; left: max(10px, var(--safe-l)); bottom: calc(var(--bottom-h, 170px) + 10px); display: flex; flex-direction: column; gap: 6px; }
+#tools .hbtn { width: 46px; height: 46px; padding: 0; justify-content: center; font-size: 11px; flex-direction: column; gap: 1px; }
+#tools .hbtn b { font-size: 17px; line-height: 1; font-weight: 600; }
+#tools .hbtn.on { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+#zoomTools { position: absolute; right: max(10px, var(--safe-r)); bottom: calc(var(--bottom-h, 170px) + 10px); display: flex; flex-direction: column; gap: 6px; }
+#zoomTools .hbtn { width: 46px; height: 46px; padding: 0; justify-content: center; font-size: 20px; }
+
+#bottom {
+  position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px;
+  padding: 8px max(8px, var(--safe-r)) calc(8px + var(--safe-b)) max(8px, var(--safe-l));
+  background: linear-gradient(180deg, rgba(11,18,32,0.0), rgba(11,18,32,0.75) 18px), rgba(11,18,32,0.0);
+}
+#miniWrap { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 5px; }
+#minimap { width: 150px; height: 150px; display: block; border-radius: 6px; touch-action: none; cursor: pointer; }
+#selPanel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; overflow: hidden; }
+#selPanel .hint { color: var(--muted); font-size: 14px; line-height: 1.4; padding: 4px; }
+.single { display: flex; gap: 12px; align-items: flex-start; }
+.portrait { width: 76px; height: 76px; flex: none; border-radius: 8px; background: radial-gradient(circle at 50% 40%, #2b3d57, #121c2d); border: 1px solid var(--line); display: grid; place-items: center; }
+.portrait.en { background: radial-gradient(circle at 50% 40%, #4a2366, #1a0f27); }
+.portrait img { width: 64px; height: 64px; }
+.portrait .glyph { font-size: 34px; color: var(--ice); }
+.portrait .res-vent { color: var(--flux); }
+.info { min-width: 0; flex: 1; }
+.nm { font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: 0.02em; }
+.own { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.hpline { margin-top: 4px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.hpn { font-variant-numeric: tabular-nums; color: var(--good); font-weight: 600; }
+.stat { color: var(--muted); }
+.extra { font-size: 13px; color: var(--amber); margin-top: 3px; min-height: 1em; }
+.queue { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+.qitem { width: 40px; height: 40px; border-radius: 6px; border: 1px solid var(--line); background: #0d1626; padding: 0; position: relative; cursor: pointer; display: grid; place-items: center; }
+.qitem img { width: 32px; height: 32px; }
+.qitem .bar { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 3px; background: #223; }
+.qitem .bar span { display: block; height: 100%; background: var(--amber); width: 0; }
+.qitem:hover { border-color: var(--danger); }
+.multi { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; max-height: 136px; overflow-y: auto; }
+.mini { height: 40px; border-radius: 6px; border: 1px solid var(--line); background: #0d1626; padding: 0; position: relative; display: grid; place-items: center; cursor: pointer; }
+.mini img { width: 30px; height: 30px; margin-top: -4px; }
+.mini .hb { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 3px; background: #223; }
+.mini .hb span { display: block; height: 100%; background: var(--good); }
+.more { display: grid; place-items: center; color: var(--muted); }
+
+#card { display: grid; grid-template-columns: repeat(4, var(--btn)); grid-template-rows: repeat(3, var(--btn)); gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 5px; }
+.cbtn {
+  position: relative; border-radius: 7px; border: 1px solid #34496a; background: linear-gradient(180deg, #1d2c44, #142034); padding: 0; cursor: pointer;
+  display: grid; place-items: center; overflow: hidden;
+}
+.cbtn:hover { border-color: var(--amber); }
+.cbtn:active { transform: translateY(1px); }
+.cbtn.empty { background: rgba(255,255,255,0.02); border-color: rgba(52,73,106,0.4); cursor: default; }
+.cbtn img { width: 70%; height: 70%; margin-top: -10%; pointer-events: none; }
+.cbtn .glyph { font-size: 22px; line-height: 1; margin-top: -10%; color: var(--ink); }
+.cbtn .hk { position: absolute; top: 2px; left: 4px; font-family: var(--display); font-size: 10px; font-weight: 700; color: var(--amber); }
+.cbtn .lbl { position: absolute; left: 2px; right: 2px; bottom: 2px; font-size: 10px; line-height: 1.05; text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cbtn .cost { position: absolute; top: 2px; right: 3px; font-size: 9px; color: var(--ink); display: flex; gap: 2px; align-items: center; font-variant-numeric: tabular-nums; }
+.cbtn .cost i { width: 6px; height: 6px; display: inline-block; }
+.cbtn .cost i.c { transform: rotate(45deg); }
+.cbtn .cost i.f { border-radius: 50%; }
+.cbtn.poor .cost { color: var(--danger); }
+.cbtn.disabled { opacity: 0.38; }
+.cbtn.active { border-color: var(--amber); box-shadow: inset 0 0 0 2px var(--amber); }
+#tip { position: fixed; z-index: 30; max-width: 240px; background: #0a111d; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.35; pointer-events: none; }
+#tip b { font-family: var(--display); }
+#tip .hk2 { color: var(--amber); font-family: var(--display); font-size: 11px; }
+#tip .tcost { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
+#tip .tcost i { width: 8px; height: 8px; display: inline-block; }
+#tip .tcost i.c { transform: rotate(45deg); }
+#tip .tcost i.f { border-radius: 50%; }
+#tip .why { color: var(--danger); margin-top: 3px; }
+
+/* ---------- Screens ---------- */
+#screens { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; overflow-y: auto; padding: 16px max(16px, var(--safe-r)) 16px max(16px, var(--safe-l)); touch-action: pan-y; }
+#screens::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(120% 60% at 70% -10%, rgba(80,200,190,0.22), transparent 60%),
+    radial-gradient(90% 50% at 20% 0%, rgba(120,90,220,0.2), transparent 60%),
+    linear-gradient(180deg, #0a1322 0%, #0f1d33 55%, #1a2a44 100%);
+}
+#screens.ingame::before { background: rgba(6,10,18,0.72); }
+.peaks { position: fixed; left: 0; right: 0; bottom: 0; height: 42vh; z-index: -1; pointer-events: none; }
+.peaks span { position: absolute; bottom: 0; left: -5%; right: -5%; height: 100%; }
+.peaks .p1 { background: #1c2c46; clip-path: polygon(0 70%, 8% 45%, 16% 58%, 27% 22%, 36% 48%, 44% 35%, 55% 60%, 66% 18%, 76% 44%, 86% 30%, 100% 55%, 100% 100%, 0 100%); }
+.peaks .p2 { background: #263a5a; height: 70%; clip-path: polygon(0 60%, 12% 30%, 22% 52%, 34% 20%, 47% 55%, 58% 35%, 70% 62%, 82% 26%, 93% 48%, 100% 40%, 100% 100%, 0 100%); }
+.peaks .p3 { background: linear-gradient(180deg, #dbe7f3, #b9cadd); height: 26%; clip-path: polygon(0 40%, 15% 20%, 30% 45%, 48% 15%, 63% 40%, 80% 18%, 100% 38%, 100% 100%, 0 100%); }
+.screen { width: min(760px, 100%); }
+.screen[hidden] { display: none !important; }
+.sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
+.eyebrow { font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h2 { font-size: 28px; letter-spacing: 0.02em; margin: 4px 0 6px; }
+p { line-height: 1.5; }
+.muted { color: var(--muted); }
+
+.title-block { text-align: center; padding-bottom: 18vh; }
+.title-block h1 { font-size: clamp(42px, 9vw, 92px); line-height: 0.92; letter-spacing: 0.04em; font-weight: 700; text-transform: uppercase; }
+.title-block h1 em { font-style: normal; color: var(--amber); display: block; font-size: 0.48em; letter-spacing: 0.38em; margin-top: 10px; }
+.title-block .tag-line { color: var(--muted); margin: 14px auto 26px; max-width: 46ch; font-size: 17px; }
+.menu { display: grid; gap: 10px; width: min(320px, 100%); margin: 0 auto; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 10px; cursor: pointer;
+  font-family: var(--display); font-weight: 700; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase;
+  background: #1a2a42; border: 1px solid #3a5070; color: var(--ink);
+}
+.btn:hover { border-color: var(--amber); }
+.btn.primary { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; }
+.btn.danger { border-color: rgba(240,87,74,0.6); color: #ffb0a8; background: transparent; }
+.btn.small { min-height: 36px; font-size: 13px; padding: 0 12px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row.end { justify-content: flex-end; }
+.ver { position: fixed; right: max(12px, var(--safe-r)); bottom: max(10px, var(--safe-b)); color: #6f87a6; font-size: 12px; }
+
+.camp-list { display: grid; gap: 12px; margin-top: 16px; }
+.camp { display: grid; grid-template-columns: 140px minmax(0, 1fr); text-align: left; background: #111b2c; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; padding: 0; cursor: pointer; }
+.camp:hover { border-color: var(--amber); }
+.camp-art { background: linear-gradient(160deg, #cfe0f0 0%, #9fb7cf 45%, #34507a 46%, #1b2b45 100%); position: relative; min-height: 120px; }
+.camp-art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 70% 70%, rgba(181,92,242,0.5), transparent 35%); }
+.camp-body { padding: 14px 16px; }
+.camp-body h3 { font-size: 22px; margin: 2px 0 4px; }
+.camp-body p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.prog { height: 4px; background: #24344e; border-radius: 2px; overflow: hidden; }
+.prog span { display: block; height: 100%; background: var(--amber); }
+.prog-l { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+.mission-list { display: grid; gap: 8px; margin: 16px 0; }
+.mission { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; background: #111b2c; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+.mission:hover { border-color: var(--amber); }
+.mission .num { font-family: var(--display); font-size: 24px; font-weight: 700; color: var(--amber); text-align: center; }
+.mission .mt b { display: block; font-family: var(--display); font-size: 18px; }
+.mission .mt small { color: var(--muted); font-size: 13px; }
+.mission .st { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mission.fin .st { color: var(--good); }
+.mission.locked { opacity: 0.45; cursor: not-allowed; }
+.mission.locked .num { color: var(--muted); }
+
+.brief p { margin: 0 0 10px; font-size: 16px; max-width: 62ch; }
+.brief .sub { color: var(--muted); margin: 0 0 14px; }
+.brief ul { margin: 6px 0 16px; padding-left: 20px; line-height: 1.6; }
+.brief li.warn { color: #ffcf8a; }
+.newtech { background: rgba(242,165,65,0.1); border: 1px solid rgba(242,165,65,0.35); border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 14px; }
+label.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+select, textarea, input[type=file] { font: inherit; color: var(--ink); background: #0d1626; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+select { min-height: 40px; }
+.settings { display: grid; gap: 14px; margin: 14px 0 18px; }
+.check { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.check input { width: 22px; height: 22px; accent-color: var(--amber); }
+.help-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 12px 0 18px; }
+.help-grid h3 { font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; }
+.help-grid dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; font-size: 14px; }
+.help-grid dt { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.help-grid dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--display); font-size: 12px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #0d1626; }
+textarea { width: 100%; min-height: 180px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; resize: vertical; box-sizing: border-box; -webkit-user-select: text; user-select: text; }
+.result { min-height: 1.3em; font-size: 14px; margin: 8px 0; }
+.result.good { color: var(--good); } .result.bad { color: #ffb0a8; }
+.crow { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.crow small { display: block; color: var(--muted); }
+.crow .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.end h2 { font-size: 46px; text-transform: uppercase; letter-spacing: 0.08em; }
+.end.victory h2 { color: var(--good); } .end.defeat h2 { color: var(--danger); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 20px; }
+.stats div { background: #0d1626; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.stats dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.stats dd { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 900px), (max-height: 560px) {
+  :root { --btn: 44px; }
+  #minimap { width: 112px; height: 112px; }
+  .portrait { width: 56px; height: 56px; } .portrait img { width: 48px; height: 48px; }
+  .nm { font-size: 15px; }
+  .cbtn .lbl { font-size: 9px; }
+}
+@media (max-width: 640px) {
+  :root { --btn: 40px; }
+  #bottom { grid-template-columns: auto minmax(0, 1fr); }
+  #selPanel { display: none; }
+  #minimap { width: 100px; height: 100px; }
+  .res { padding: 0 5px; font-size: 13px; }
+  #clock { display: none; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .camp { grid-template-columns: 1fr; } .camp-art { min-height: 70px; }
+}
+@media (max-height: 430px) {
+  :root { --btn: 32px; }
+  #bottom { padding-top: 4px; gap: 6px; }
+  .cbtn .lbl { display: none; }
+  .cbtn img, .cbtn .glyph { margin-top: 0; }
+  .hbtn { height: 32px; }
+  .res-strip { height: 32px; }
+  #minimap { width: 92px; height: 92px; }
+  #selPanel { padding: 6px; }
+  .multi { max-height: 84px; }
+  #tools .hbtn, #zoomTools .hbtn { width: 40px; height: 40px; }
+  #tools { flex-direction: row; } #zoomTools { flex-direction: row; }
+}
+@media (prefers-reduced-motion: reduce) { #msg.in { animation: none; } .toast { transition: none; } }
+</style>
+
+<div id="app">
+  <canvas id="view" aria-label="Battlefield"></canvas>
+
+  <div id="hud" hidden>
+    <div id="topbar">
+      <button class="hbtn" id="btnPause" type="button" aria-label="Pause menu">☰ <span>Menu</span></button>
+      <button class="hbtn" id="btnObj" type="button" aria-label="Objectives">◎ <span>Objectives</span></button>
+      <div id="timer" hidden></div>
+      <div class="res-strip">
+        <div class="res" title="Crystals"><i class="c"></i><span id="rC">0</span></div>
+        <div class="res" title="Flux"><i class="f"></i><span id="rF">0</span></div>
+        <div class="res" title="Supply (used / cap)"><i class="s"></i><span id="rS">0/0</span></div>
+        <div class="res" id="clock">0:00</div>
+      </div>
+    </div>
+    <div id="objPanel"><h4>Objectives</h4><ul id="objList"></ul></div>
+    <div id="msg" hidden><div class="who"></div><div class="text"></div></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="tools">
+      <button class="hbtn" type="button" data-tool="box" title="Box select: drag to select a group"><b>⬚</b>Select</button>
+      <button class="hbtn" type="button" data-tool="army" title="Select all army (F2)"><b>⚔</b>Army</button>
+      <button class="hbtn" type="button" data-tool="idle" title="Next idle Engineer (F1)"><b>⚒</b>Idle</button>
+      <button class="hbtn" type="button" data-tool="base" title="Jump to base"><b>⌂</b>Base</button>
+      <button class="hbtn" type="button" data-tool="cancel" title="Deselect / cancel"><b>✕</b>Clear</button>
+    </div>
+    <div id="zoomTools">
+      <button class="hbtn" type="button" data-tool="zin" aria-label="Zoom in">+</button>
+      <button class="hbtn" type="button" data-tool="zout" aria-label="Zoom out">−</button>
+    </div>
+    <div id="bottom">
+      <div id="miniWrap"><canvas id="minimap" width="300" height="300" aria-label="Minimap"></canvas></div>
+      <div id="selPanel"></div>
+      <div id="card"></div>
+    </div>
+  </div>
+  <div id="tip" hidden></div>
+
+  <div id="screens">
+    <div class="peaks" aria-hidden="true"><span class="p1"></span><span class="p2"></span><span class="p3"></span></div>
+
+    <section id="scrTitle" class="screen title-block">
+      <h1>Frontier Command<em>Real-time strategy</em></h1>
+      <p class="tag-line">Build a base on the ice, gather crystals and flux, raise an army, and push back the Rime.</p>
+      <div class="menu">
+        <button class="btn primary" id="goCampaign" type="button">Campaigns</button>
+        <button class="btn" id="goCustom" type="button">Custom missions</button>
+        <button class="btn" id="goHelp" type="button">How to play</button>
+        <button class="btn ghost" id="goSettings" type="button">Settings</button>
+      </div>
+    </section>
+
+    <section id="scrCampaigns" class="screen" hidden>
+      <div class="sheet">
+        <div class="eyebrow">Choose a campaign</div>
+        <h2>Campaigns</h2>
+        <div id="campList" class="camp-list"></div>
+        <div class="row end" style="margin-top:16px"><button class="btn ghost small" type="button" data-back="scrTitle">Back</button></div>
+      </div>
+    </section>
+
+    <section id="scrMissions" class="screen" hidden>
+      <div class="sheet">
+        <div class="eyebrow">Campaign</div>
+        <h2 id="mTitle"></h2>
+        <p id="mDesc" class="muted"></p>
+        <div id="missionList" class="mission-list"></div>
+        <div class="row end"><button class="btn ghost small" type="button" data-back="scrCampaigns">Back</button></div>
+      </div>
+    </section>
+
+    <section id="scrBrief" class="screen" hidden>
+      <div class="sheet brief">
+        <div class="eyebrow" id="bEyebrow"></div>
+        <h2 id="bTitle"></h2>
+        <p class="sub" id="bSub"></p>
+        <div id="bText"></div>
+        <div class="newtech" id="bNew" hidden></div>
+        <div class="eyebrow">Objectives</div>
+        <ul id="bObj"></ul>
+        <div class="row" style="justify-content:space-between">
+          <label class="field">Difficulty
+            <select id="bDiff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select>
+          </label>
+          <div class="row">
+            <button class="btn ghost small" type="button" data-back="scrMissions">Back</button>
+            <button class="btn primary" type="button" id="bStart">Start mission</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="scrCustom" class="screen" hidden>
+      <div class="sheet">
+        <div class="eyebrow">Add your own</div>
+        <h2>Custom missions</h2>
+        <p class="muted">Paste a mission (or a whole campaign) as JSON, or load a <b>.json</b> file. Press <b>Load example</b> to see the format, change a few numbers, and press <b>Add</b>. Imported missions are saved on this device.</p>
+        <textarea id="customJson" spellcheck="false" placeholder='{ "id": "my-mission", "title": "...", ... }'></textarea>
+        <div class="result" id="cResult"></div>
+        <div class="row">
+          <button class="btn primary small" type="button" id="cImport">Add</button>
+          <button class="btn small" type="button" id="cTemplate">Load example</button>
+          <button class="btn small ghost" type="button" id="cCopy">Copy text</button>
+          <label class="btn small ghost" for="cFile">Open file…</label>
+          <input id="cFile" type="file" accept=".json,application/json,text/plain" hidden>
+        </div>
+        <h3 style="margin:20px 0 4px;font-size:16px">On this device</h3>
+        <div id="customList"></div>
+        <div class="row end" style="margin-top:14px"><button class="btn ghost small" type="button" data-back="scrTitle">Back</button></div>
+      </div>
+    </section>
+
+    <section id="scrSettings" class="screen" hidden>
+      <div class="sheet">
+        <div class="eyebrow">Options</div>
+        <h2>Settings</h2>
+        <div class="settings">
+          <label class="field">Difficulty
+            <select id="sDiff"><option value="easy">Easy: smaller attack waves</option><option value="normal">Normal</option><option value="hard">Hard: bigger, tougher waves</option></select>
+          </label>
+          <label class="field">Game speed
+            <select id="sSpeed"><option value="0.75">Slow</option><option value="1">Normal</option><option value="1.25">Fast</option><option value="1.5">Faster</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="sSound"> Sound effects</label>
+          <label class="check"><input type="checkbox" id="sFx"> Full snowfall effects</label>
+          <label class="check"><input type="checkbox" id="sEdge"> Scroll the map when the mouse touches the screen edge</label>
+          <label class="check"><input type="checkbox" id="sUnlock"> Unlock all missions</label>
+        </div>
+        <div class="row" style="justify-content:space-between">
+          <button class="btn danger small" type="button" id="sReset">Reset campaign progress</button>
+          <button class="btn primary small" type="button" data-back="return">Done</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="scrHelp" class="screen" hidden>
+      <div class="sheet">
+        <div class="eyebrow">Field manual</div>
+        <h2>How to play</h2>
+        <p class="muted">Engineers mine <b style="color:var(--ice)">crystals</b> and <b style="color:var(--flux)">flux</b> and build structures. Barracks, Factory and Airfield train your army. Habitats raise your supply cap. Complete the objectives to win.</p>
+        <div class="help-grid">
+          <div>
+            <h3>Touch (iPhone, iPad)</h3>
+            <dl>
+              <dt>Tap</dt><dd>Select a unit or building</dd>
+              <dt>Tap ground</dt><dd>Move the selected units there</dd>
+              <dt>Tap enemy</dt><dd>Attack it</dd>
+              <dt>Tap crystals</dt><dd>Engineers start mining</dd>
+              <dt>Double-tap</dt><dd>Select all of that type on screen</dd>
+              <dt>Long-press + drag</dt><dd>Draw a box to select a group</dd>
+              <dt>Drag</dt><dd>Scroll the map</dd>
+              <dt>Pinch</dt><dd>Zoom</dd>
+              <dt>Minimap</dt><dd>Tap or drag to jump there</dd>
+            </dl>
+          </div>
+          <div>
+            <h3>Mouse &amp; keyboard</h3>
+            <dl>
+              <dt>Left-click / drag</dt><dd>Select / box select</dd>
+              <dt>Right-click</dt><dd>Move, attack, mine, set rally</dd>
+              <dt><kbd>A</kbd></dt><dd>Attack-move, then click</dd>
+              <dt><kbd>S</kbd> <kbd>H</kbd> <kbd>M</kbd></dt><dd>Stop, hold position, move</dd>
+              <dt><kbd>B</kbd></dt><dd>Engineer build menu</dd>
+              <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save control group; press the number to recall, twice to jump</dd>
+              <dt><kbd>Shift</kbd></dt><dd>Add to selection, queue moves, train 5 at once</dd>
+              <dt><kbd>F1</kbd> <kbd>F2</kbd></dt><dd>Idle Engineer, whole army</dd>
+              <dt>Arrows / wheel</dt><dd>Scroll / zoom</dd>
+              <dt><kbd>Space</kbd></dt><dd>Jump to last alert</dd>
+              <dt><kbd>Esc</kbd></dt><dd>Cancel, or open the menu</dd>
+            </dl>
+          </div>
+        </div>
+        <p class="muted">Every button shows its keyboard letter in the corner. On iPad with a keyboard attached, the same keys work.</p>
+        <div class="row end"><button class="btn primary small" type="button" data-back="return">Got it</button></div>
+      </div>
+    </section>
+
+    <section id="scrPause" class="screen" hidden>
+      <div class="sheet">
+        <div class="eyebrow">Paused</div>
+        <h2 id="pTitle"></h2>
+        <ul id="pObj" class="muted" style="line-height:1.6;padding-left:18px"></ul>
+        <div class="menu" style="margin-top:14px">
+          <button class="btn primary" type="button" id="pResume">Resume</button>
+          <button class="btn" type="button" id="pRestart">Restart mission</button>
+          <button class="btn" type="button" id="pHelp">How to play</button>
+          <button class="btn" type="button" id="pSettings">Settings</button>
+          <button class="btn ghost" type="button" id="pQuit">Quit to mission list</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="scrEnd" class="screen end" hidden>
+      <div class="sheet">
+        <h2 id="eTitle"></h2>
+        <p id="eReason"></p>
+        <dl class="stats" id="eStats"></dl>
+        <div class="row end">
+          <button class="btn ghost small" type="button" id="eList">Mission list</button>
+          <button class="btn small" type="button" id="eRetry">Retry</button>
+          <button class="btn primary small" type="button" id="eNext">Next mission</button>
+        </div>
+      </div>
+    </section>
+    <div class="ver" id="ver"></div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/render.js"></script>
+<script src="js/missions-whiteout.js"></script>
+<script src="js/ui.js"></script>
+
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script>
+</body></html>
